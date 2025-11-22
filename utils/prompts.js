@@ -57,30 +57,65 @@ Rules:
 };
 
 export const buildImagePrompt = (body) => {
-  const { panelNumber, scene_description, character_details, art_style, textBlocks } = body;
+  const {
+    panelNumber,
+    scene_description,
+    character_details,
+    art_style,
+    textBlocks,
+  } = body;
 
-  const tb =
-    textBlocks?.map(
-      (t) => `${t.bubbleType?.toUpperCase() || "SPEECH"} from ${t.role || "character"}: "${t.content || ""}"`
-    )?.join(" | ") || "";
+  // Build text instructions for the AI to render in the image
+  const textInstructions =
+    textBlocks && textBlocks.length > 0
+      ? textBlocks
+          .map((block, idx) => {
+            if (block.bubbleType === "narration") {
+              return `- Yellow narration box at top with clear, bold text: "${block.content}"`;
+            } else if (block.bubbleType === "thought") {
+              return `- Cloud-shaped thought bubble near ${
+                block.role || "character"
+              } with text: "${block.content}"`;
+            } else {
+              return `- White speech bubble near ${
+                block.role || "character"
+              } with text: "${block.content}"`;
+            }
+          })
+          .join("\n")
+      : "- No text elements needed";
 
   return `
-Children's comic illustration.
+Create a vibrant ${art_style} children's comic book illustration for panel ${panelNumber}.
 
-Panel: ${panelNumber}
-Art Style: ${art_style}
-Characters:
-${character_details}
+SCENE: ${scene_description}
 
-Scene to draw:
-${scene_description}
+CHARACTERS: ${character_details}
 
-Bubble text (DO NOT draw text, only leave visual space):
-${tb}
+TEXT ELEMENTS TO DRAW IN THE IMAGE:
+${textInstructions}
 
-Rules:
-- No text in the image itself
-- Leave empty space for speech / narration bubbles
-- Use bright, friendly colors
+STYLE REQUIREMENTS:
+- Professional ${art_style} comic book art style
+- Bright, vibrant colors suitable for children
+- Clear character expressions and body language
+- Include speech bubbles, thought bubbles, or narration boxes as specified above
+- Speech bubbles: White rounded rectangles with black borders and a small tail pointing to speaker
+- Thought bubbles: Cloud-shaped white bubbles with small circles connecting to thinker
+- Narration boxes: Yellow/amber rectangular boxes, typically at top of panel
+- ALL TEXT must be CRYSTAL CLEAR, READABLE, and use a clean comic sans or comic book font
+- Text should be bold, black, and large enough to read easily
+- Make sure text is spelled EXACTLY as provided above
+- Position text bubbles logically near the speaking/thinking characters
+- Full illustration filling the entire frame
+- No white empty spaces or placeholder boxes
+
+CRITICAL TEXT RENDERING RULES:
+1. Render ALL text EXACTLY as written above - do not change spelling or wording
+2. Use clear, bold, BLACK text on white/yellow backgrounds
+3. Make bubbles large enough to contain all text comfortably
+4. Position bubbles so they don't cover character faces
+5. Add proper comic-style bubble tails pointing to speakers
+6. Ensure perfect spelling and legibility
 `;
 };

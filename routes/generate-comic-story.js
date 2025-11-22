@@ -9,7 +9,7 @@ dotenv.config();
 const router = express.Router();
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash-lite" });
 
 router.post("/", async (req, res) => {
   try {
@@ -18,7 +18,10 @@ router.post("/", async (req, res) => {
     let output = result.response.text();
 
     // Remove markdown fences if any
-    output = output.replace(/```json/g, "").replace(/```/g, "").trim();
+    output = output
+      .replace(/```json/g, "")
+      .replace(/```/g, "")
+      .trim();
 
     // Try to find JSON (array or object)
     const jsonMatch = output.match(/\{[\s\S]*\}|\[[\s\S]*\]/);
@@ -78,7 +81,10 @@ router.post("/", async (req, res) => {
   } catch (err) {
     console.error("Story Error:", err);
     return res.status(500).json({
-      error: err instanceof Error ? err.message : "Unknown error during story generation",
+      error:
+        err instanceof Error
+          ? err.message
+          : "Unknown error during story generation",
     });
   }
 });

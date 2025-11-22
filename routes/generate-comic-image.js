@@ -1,49 +1,53 @@
 // backend/routes/generate-comic-image.js
 import express from "express";
 import dotenv from "dotenv";
-import OpenAI from "openai";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 import { buildImagePrompt } from "../utils/prompts.js";
 
 dotenv.config();
 
 const router = express.Router();
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 router.post("/", async (req, res) => {
   try {
     const prompt = buildImagePrompt(req.body || {});
 
-    const result = await openai.images.generate({
-      model: "gpt-image-1",
-      prompt,
-      size: "1024x1024",
+    // Use Gemini 2.5 Flash Image (Nano Banana) for image generation
+    const model = genAI.getGenerativeModel({
+      model: "gemini-2.5-flash-image",
     });
 
-    console.log("OpenAI Image Result meta:", {
-      created: result.created,
-      count: result.data?.length,
+    const result = await model.generateContent(prompt);
+
+    console.log("Gemini Imagen Result meta:", {
+      candidates: result.response?.candidates?.length,
     });
 
-    const img = result.data?.[0];
-    if (!img?.b64_json) {
+    const candidate = result.response?.candidates?.[0];
+    const imagePart = candidate?.content?.parts?.find(
+      (part) => part.inlineData
+    );
+
+    if (!imagePart?.inlineData?.data) {
       return res.status(500).json({
-        error: "OpenAI returned no image data",
+        error: "Gemini returned no image data",
       });
     }
 
     return res.json({
-      imageUrl: `data:image/png;base64,${img.b64_json}`,
+      imageUrl: `data:image/png;base64,${imagePart.inlineData.data}`,
     });
   } catch (err) {
     console.error("Image Error:", err);
     return res.status(500).json({
-      error: err instanceof Error ? err.message : "Unknown error during image generation",
+      error:
+        err instanceof Error
+          ? err.message
+          : "Unknown error during image generation",
     });
   }
 });
 
 export default router;
-
